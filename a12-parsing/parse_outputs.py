@@ -1,21 +1,24 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-Standalone output-parsing script - JMIR revision (Editorial Comment 13).
+Standalone output-parsing script - JMIR revision.
 
 Extracts discrete KL grades (0-4) from the raw model outputs stored in
-4-evalresult, using the regular-expression pattern described in the
-manuscript Methods ("Line 162 to Line 175"):
-
-    ^The most likely Kellgren-Lawrence grade of this knee X-ray image is
-     Grade (\\d)
+4-evalresult, reproducing the procedure described in the manuscript Methods.
 
 Behaviour:
-- MLLM outputs (JSON with a "results" key): parse the "predicted_output"
-  text with the pattern "Grade\\s*([0-4])". Samples that cannot be parsed
-  are reported as parse failures and excluded from downstream metric
-  calculation (per the manuscript: instances without a valid prediction are
-  treated as invalid data).
+- MLLM outputs (JSON with a "results" key): each "predicted_output" text is
+  parsed with the anchored pattern
+
+      ^The most likely Kellgren-Lawrence grade of this knee X-+ray image is
+       Grade (\\d)
+
+  Outputs that begin with this pattern are parsed directly.
+- Outputs that do not begin with the pattern are written to the failure list
+  for manual inspection by the investigators, who decide whether each output
+  provides a valid classification (per the manuscript: instances without a
+  valid prediction are treated as invalid data and excluded from the final
+  metric calculations).
 - CLIP-family outputs (flat JSON list): labels are already discrete
   ("predicted_label"); no text parsing is needed.
 - True labels are read from the same records ("true_grade" for MLLM files,
@@ -53,24 +56,28 @@ MODELS = [
     ("LLaVA-Med-MLP500-LoRA500", "012-LLaVA-Med-MLP500-LoRA500.json"),
 ]
 
-# Manuscript pattern (Methods): anchored form; the search below falls back to
-# a plain "Grade N" match to stay consistent with the agreement and McNemar
-# scripts, whose first-match behaviour reproduces the reported numbers.
+# Manuscript pattern (Methods): anchored at the start of the response.
+# "X-+ray" tolerates one or more hyphens in "X-ray" (e.g., "X--ray").
 ANCHORED_PATTERN = re.compile(
-    r"The most likely Kellgren-Lawrence grade of this knee X-?ray image is Grade\s*([0-4])",
+    r"^\s*The most likely Kellgren-Lawrence grade of this knee X-+ray image is Grade\s*([0-4])",
     re.IGNORECASE,
 )
-PLAIN_PATTERN = re.compile(r"Grade\s*([0-4])")
 
 
 def parse_grade(text):
-    """Extract KL grade (0-4) from a model output string, or None on failure."""
+    """Extract KL grade (0-4) from a model output string.
+
+    Only the anchored match is applied here. Returns (grade, status) where
+    status is "anchored" on a match, or "failed" (grade None) otherwise.
+    Outputs that fail the anchored match are collected in the failure list
+    for manual inspection by the investigators.
+    """
     if text is None:
-        return None
+        return None, "failed"
     m = ANCHORED_PATTERN.search(text)
-    if m is None:
-        m = PLAIN_PATTERN.search(text)
-    return int(m.group(1)) if m else None
+    if m is not None:
+        return int(m.group(1)), "anchored"
+    return None, "failed"
 
 
 def parse_file(path):
@@ -92,7 +99,7 @@ def parse_file(path):
         # MLLM family: parse the generated answer
         for it in raw["results"]:
             text = it.get("predicted_output", "")
-            g = parse_grade(text)
+            g, status = parse_grade(text)
             if g is None:
                 failures.append({
                     "image_name": it.get("image_name"),
@@ -104,7 +111,7 @@ def parse_file(path):
                     "image_name": it["image_name"],
                     "true_grade": it.get("true_grade", it.get("true_label")),
                     "predicted_grade": g,
-                    "parse_status": "parsed",
+                    "parse_status": status,
                 })
     return rows, failures
 

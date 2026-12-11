@@ -58,7 +58,11 @@ MODELS = [
 
 
 def parse_grade(text):
-    """Extract KL grade (0-4) from a model output string."""
+    """Extract KL grade (0-4) from a model output string.
+
+    The first "Grade N" occurrence is used, which reproduces the screening
+    outcome of the anchored-parse failures (see a12-parsing/parse_outputs.py).
+    """
     m = re.search(r"Grade\s*([0-4])", text)
     return int(m.group(1)) if m else None
 

@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+a12-parsing/parsed/
+a13-metrics/metrics/
+a10-McNemar/mcnemar_results/

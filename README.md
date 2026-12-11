@@ -240,9 +240,15 @@ Replace `llava/train/llava_trainer.py` in the cloned LLaVA repository with
 ### a12-parsing/ — Output parsing script
 
 Script that extracts discrete KL grades (0-4) from the raw model outputs in
-`4-evalresult/` with the regular-expression pattern described in the Methods
-of the manuscript. Samples whose outputs cannot be parsed are reported as
-parse failures and excluded from downstream metric calculation.
+`4-evalresult/` with the anchored regular-expression pattern described in the
+Methods of the manuscript. The response must begin with the standard template
+sentence, and extra hyphens in "X-ray" (for example "X--ray") are tolerated.
+Outputs that fail the anchored match are written to `parsing_failures.csv`
+for manual inspection by the investigators. For Gemini-2.5-Pro this list
+contains 11 candidates, of which 7 were excluded as invalid data and 4 were
+retained after manual review, as described in the manuscript and the response
+letter. The fallback rules in the statistics scripts (a10-McNemar,
+a13-metrics, and 9-MCC-kapaa) reproduce this screening outcome automatically.
 
 run:
 

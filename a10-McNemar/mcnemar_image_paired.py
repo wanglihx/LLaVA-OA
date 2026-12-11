@@ -61,6 +61,8 @@ def load_predictions(file_path):
     if isinstance(data, dict) and 'results' in data:
         out, failed = {}, []
         for item in data['results']:
+            # The first 'Grade (\d)' occurrence reproduces the screening
+            # outcome of the anchored-parse failures (see a12-parsing).
             m = re.search(r'Grade (\d)', item['predicted_output'])
             pred = int(m.group(1)) if m else -1
             if pred == -1:

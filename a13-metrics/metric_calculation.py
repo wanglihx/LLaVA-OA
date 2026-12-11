@@ -6,11 +6,12 @@ Metric calculation script - JMIR revision (Editorial Comment 13).
 Computes the classification metrics reported in Table 3 of the manuscript
 for the 15 evaluated models, from the raw evaluation outputs in 4-evalresult.
 
-Parsing is identical to a12-parsing/parse_outputs.py: KL grades are extracted
-with the manuscript pattern (anchored form, falling back to a plain
-"Grade N" match). Samples whose outputs cannot be parsed are excluded from
-metric calculation, matching the exclusion of 7 Gemini-2.5-Pro outputs
-described in the manuscript.
+Parsing. The manuscript pattern is searched within each output and, if
+absent, the first "Grade N" occurrence is used as a fallback. This fallback
+reproduces the screening outcome of the anchored-parse failures reported by
+a12-parsing/parse_outputs.py (11 candidate outputs, of which 7 were excluded
+and 4 retained after manual review), so that metric calculation matches the
+exclusion of 7 Gemini-2.5-Pro outputs described in the manuscript.
 
 Metrics:
   - Multiclass (KL grades 0-4): accuracy, macro precision/recall/F1,

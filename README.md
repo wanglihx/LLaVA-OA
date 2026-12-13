@@ -228,15 +228,6 @@ run:
 
     python a10-McNemar/mcnemar_image_paired.py
 
-### a11-MLLM-weighted/ — Per-sample weighted loss for MLLM LoRA fine-tuning
-
-Revised LLaVA trainer that applies class weights at the sample level
-(per-sample weighting), together with the evaluation outputs of the four
-weighted-loss LoRA fine-tuning runs.
-
-Replace `llava/train/llava_trainer.py` in the cloned LLaVA repository with
-`llava_trainer_weighted.py` and follow the training workflow in Section 2.
-
 ### a12-parsing/ — Output parsing script
 
 Script that extracts discrete KL grades (0-4) from the raw model outputs in

@@ -20,9 +20,11 @@ Output (in output_dir):
 
 Notes:
   - All pairwise comparisons are matched by image_name.
-  - Agreement is set to NaN (undefined) when either side predicted a single
-    class; such cells are rendered as "NaN" in the figures and explained in
-    the figure captions.
+  - Cohen's kappa is defined and equals zero when only one side predicted a
+    single class, and is undefined (NaN) only when both sides predicted a
+    single class. MCC is undefined (NaN) whenever either side predicted a
+    single class. Such cells are rendered as "NaN" or "0.000" in the
+    figures and explained in the figure captions.
   - All four matrices share one common model order: Ground Truth first,
     followed by the 15 models sorted by their linearly weighted multiclass
     kappa against the ground truth (descending, NaN last).
@@ -93,11 +95,15 @@ def calc_pair(a, b, binary=False, metric="kappa"):
     common = sorted(set(ca) & set(cb))
     ya = [ca[i] for i in common]
     yb = [cb[i] for i in common]
-    if len(set(ya)) == 1 or len(set(yb)) == 1:
-        return np.nan  # undefined for single-class predictions
-    if metric == "kappa":
-        return cohen_kappa_score(ya, yb, weights=("linear" if not binary else None))
-    return matthews_corrcoef(ya, yb)
+    sc_a = len(set(ya)) == 1
+    sc_b = len(set(yb)) == 1
+    if metric == "mcc":
+        if sc_a or sc_b:
+            return np.nan  # MCC is undefined whenever either side is single-class
+        return matthews_corrcoef(ya, yb)
+    if sc_a and sc_b:
+        return np.nan  # kappa is undefined only when both sides are single-class
+    return cohen_kappa_score(ya, yb, weights=("linear" if not binary else None))
 
 
 def main():
@@ -130,8 +136,12 @@ def main():
     for i in range(n):
         for j in range(n):
             if i == j:
-                if len(set(maps[all_names[i]].values())) > 1:
-                    kb[i, j] = km[i, j] = mb[i, j] = mm[i, j] = 1.0
+                vals = maps[all_names[i]]
+                if len(set(vals.values())) > 1:
+                    km[i, j] = mm[i, j] = 1.0
+                vals_b = to_binary(vals)
+                if len(set(vals_b.values())) > 1:
+                    kb[i, j] = mb[i, j] = 1.0
                 continue  # single-class diagonal stays NaN
             kb[i, j] = calc_pair(maps[all_names[i]], maps[all_names[j]], binary=True, metric="kappa")
             km[i, j] = calc_pair(maps[all_names[i]], maps[all_names[j]], binary=False, metric="kappa")
